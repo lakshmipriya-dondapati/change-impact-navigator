@@ -19,7 +19,7 @@ class Artifact:
 
 @dataclass(frozen=True)
 class Dependency:
-    """A directed relationship: ``source_id`` depends on ``target_id``."""
+    """A directed link from an upstream source to its downstream consumer."""
 
     source_id: str
     target_id: str
