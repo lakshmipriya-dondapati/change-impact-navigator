@@ -1,21 +1,97 @@
 # Change Impact Navigator
 
-A learning and portfolio project for exploring how a proposed API or data change may affect downstream services, SQL reports, dashboards, and operational documentation.
+Change Impact Navigator is a small, beginner-friendly command-line prototype for exploring what may be affected by a proposed software change.
 
-The tool will show dependency paths and supporting evidence so a human can review likely impacts and a validation checklist. It is decision support, not an automatic change approval system.
+Given a source artifact and a changed element, it follows documented dependency links and reports downstream artifacts with the path and evidence behind each result. It uses fictional sample data and does not change any systems.
 
-## Project status
+> This is a learning prototype. Its results are only as complete as the dependency links in its catalog. A person must review every impact report.
 
-Planning and problem validation. The initial scope and six-month roadmap are in [the project plan](docs/PROJECT_PLAN.md).
+## What this first version demonstrates
 
-## Learning goals
+- Structured data: representing systems and their relationships in JSON.
+- A directed graph: representing which artifacts depend on other artifacts.
+- Breadth-first search: finding reachable downstream artifacts and a shortest known path.
+- Explainability: keeping the relationship evidence alongside every path.
+- A command-line interface: accepting user input and printing a readable report.
 
-Build understanding of programming fundamentals, Git, data modeling, graph traversal, APIs, databases, user interface design, evaluation, deployment, and customer discovery while delivering a working project incrementally.
+## Project structure
 
-## Data
+```text
+change-impact-navigator/
+├── change_impact_navigator/     # Application code
+│   ├── __init__.py
+│   ├── __main__.py              # Enables: python -m change_impact_navigator
+│   ├── catalog.py               # Reads and validates the JSON catalog
+│   ├── cli.py                   # Parses command-line arguments
+│   ├── impact.py                # Dependency traversal algorithm
+│   ├── models.py                # Names and shapes of our data objects
+│   └── report.py                # Turns results into readable output
+├── data/
+│   └── sample_catalog.json      # Fictional company and dependency links
+├── docs/
+│   ├── CONCEPTS.md              # Concepts explained with project examples
+│   ├── DATA_MODEL.md            # Catalog format and relationship rules
+│   ├── IMPLEMENTATION_GUIDE.md  # Step-by-step walkthrough of the code
+│   └── PROJECT_PLAN.md          # Six-month project overview and roadmap
+└── README.md
+```
 
-The initial demo will use fictional sample artifacts. Do not commit credentials, personal information, or confidential customer data.
+## Run it
 
-## License
+Requirements: Python 3.10 or newer. The prototype uses only the Python standard library.
 
-License to be selected before the first implementation release.
+From the repository root:
+
+```bash
+python -m change_impact_navigator analyze \
+  --source api.accounts \
+  --element account_status
+```
+
+To print JSON instead of the human-readable report:
+
+```bash
+python -m change_impact_navigator analyze \
+  --source api.accounts \
+  --element account_status \
+  --json
+```
+
+The command defaults to `data/sample_catalog.json`. Use `--catalog PATH` to load another catalog.
+
+## Example result
+
+The sample graph contains a path like:
+
+```text
+Accounts API → Billing service → Revenue SQL report → Revenue dashboard
+```
+
+The report explains each link using the evidence stored in `data/sample_catalog.json`. It is a trace of recorded relationships, not a guarantee that every real dependency is known.
+
+## Learning path through the code
+
+1. Read `data/sample_catalog.json` and `docs/DATA_MODEL.md` to understand the input.
+2. Read `change_impact_navigator/models.py` to see how JSON objects become Python objects.
+3. Follow `catalog.py` to see how we load the file and catch malformed data.
+4. Study `impact.py` to learn graph traversal and why a queue is used.
+5. Read `report.py` to see how paths become a human-readable explanation.
+6. Follow `cli.py` to see how a user runs the program.
+
+For the reasoning behind each file, start with `docs/IMPLEMENTATION_GUIDE.md` and `docs/CONCEPTS.md`.
+
+## Current scope and limitations
+
+- The catalog is edited by hand; automatic import is not implemented yet.
+- Links are artifact-level, so a field change currently explores links from the source artifact. Later versions can model individual fields and more precise relationships.
+- The traversal can only discover links present in the catalog.
+- A returned path means “possibly affected,” not “definitely broken.”
+- There is no web interface, database, AI, or production-system integration in this first increment.
+
+## Data safety
+
+Use fictional sample data. Do not commit credentials, personal information, or confidential customer information.
+
+## Next steps
+
+See `docs/PROJECT_PLAN.md` for the roadmap. The next useful increment is to add more fictional scenarios and agree on expected results before adding a database or web interface.

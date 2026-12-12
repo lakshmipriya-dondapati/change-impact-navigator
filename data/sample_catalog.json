@@ -1,0 +1,66 @@
+{
+  "artifacts": [
+    {
+      "id": "api.accounts",
+      "name": "Accounts API",
+      "kind": "api",
+      "description": "Returns account information, including account_status."
+    },
+    {
+      "id": "service.billing",
+      "name": "Billing service",
+      "kind": "service",
+      "description": "Reads account status to decide whether billing is active."
+    },
+    {
+      "id": "sql.monthly_revenue",
+      "name": "Monthly revenue SQL report",
+      "kind": "sql_query",
+      "description": "Groups revenue by account status for monthly reporting."
+    },
+    {
+      "id": "dashboard.revenue",
+      "name": "Revenue dashboard",
+      "kind": "dashboard",
+      "description": "Displays the monthly revenue report to finance users."
+    },
+    {
+      "id": "runbook.account_review",
+      "name": "Account review runbook",
+      "kind": "runbook",
+      "description": "Explains how operations staff review account status."
+    },
+    {
+      "id": "service.notifications",
+      "name": "Notification service",
+      "kind": "service",
+      "description": "Sends product notifications and does not use account status."
+    }
+  ],
+  "dependencies": [
+    {
+      "source_id": "api.accounts",
+      "target_id": "service.billing",
+      "relationship": "reads field",
+      "evidence": "Billing service mapping: account_status is used to determine billing eligibility."
+    },
+    {
+      "source_id": "service.billing",
+      "target_id": "sql.monthly_revenue",
+      "relationship": "provides data to",
+      "evidence": "The monthly revenue query uses the billing service export."
+    },
+    {
+      "source_id": "sql.monthly_revenue",
+      "target_id": "dashboard.revenue",
+      "relationship": "feeds dashboard",
+      "evidence": "The Revenue dashboard is configured to display this SQL report."
+    },
+    {
+      "source_id": "api.accounts",
+      "target_id": "runbook.account_review",
+      "relationship": "documented in",
+      "evidence": "The account review runbook describes the account_status values."
+    }
+  ]
+}
