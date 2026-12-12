@@ -80,6 +80,16 @@ The report explains each link using the evidence stored in `data/sample_catalog.
 
 For the reasoning behind each file, start with `docs/IMPLEMENTATION_GUIDE.md` and `docs/CONCEPTS.md`.
 
+## Run the automated tests
+
+The test suite uses Python's built-in `unittest` library; no test package needs to be installed. From the repository root, run:
+
+```bash
+python -m unittest discover -s tests -v
+```
+
+The tests cover dependency paths and evidence, an isolated source, cycles, an unknown source, valid catalog loading, malformed JSON, duplicate IDs, and missing artifact references.
+
 ## Current scope and limitations
 
 - The catalog is edited by hand; automatic import is not implemented yet.
