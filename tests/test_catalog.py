@@ -35,6 +35,8 @@ class LoadCatalogTests(unittest.TestCase):
                 {
                     "source_id": "api.accounts",
                     "target_id": "service.billing",
+                    "source_element": "account_status",
+                    "target_element": "account_status",
                     "relationship": "reads",
                     "evidence": "Billing reads the Accounts API.",
                 }
@@ -85,6 +87,8 @@ class LoadCatalogTests(unittest.TestCase):
                 {
                     "source_id": "known",
                     "target_id": "missing",
+                    "source_element": "status",
+                    "target_element": "status",
                     "relationship": "uses",
                     "evidence": "Example relationship.",
                 }
@@ -95,6 +99,33 @@ class LoadCatalogTests(unittest.TestCase):
             path = self.write_catalog(directory, json.dumps(catalog_data))
 
             with self.assertRaisesRegex(CatalogError, "unknown target artifact 'missing'"):
+                load_catalog(path)
+
+    def test_rejects_dependency_missing_source_element(self):
+        catalog_data = {
+            "artifacts": [
+                {
+                    "id": "known",
+                    "name": "Known artifact",
+                    "kind": "service",
+                    "description": "Example.",
+                }
+            ],
+            "dependencies": [
+                {
+                    "source_id": "known",
+                    "target_id": "known",
+                    "target_element": "status",
+                    "relationship": "uses",
+                    "evidence": "Example relationship.",
+                }
+            ],
+        }
+
+        with tempfile.TemporaryDirectory() as directory:
+            path = self.write_catalog(directory, json.dumps(catalog_data))
+
+            with self.assertRaisesRegex(CatalogError, "non-empty 'source_element'"):
                 load_catalog(path)
 
 

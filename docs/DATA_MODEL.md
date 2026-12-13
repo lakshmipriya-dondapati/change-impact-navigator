@@ -24,12 +24,14 @@ Each artifact is a thing a proposed change might affect.
 
 ## Dependency
 
-Each dependency means the target artifact consumes or uses information from the source artifact. The analysis follows the link from source to target.
+Each dependency means the target artifact consumes or uses the named source element. It also records the corresponding element name in the target. The analysis follows the link only when the element being traced matches `source_element`.
 
 | Field | Meaning | Example |
 | --- | --- | --- |
 | `source_id` | Upstream artifact that may change | `api.accounts` |
 | `target_id` | Downstream consumer to inspect | `service.billing` |
+| `source_element` | Field on the source artifact used by the link | `account_status` |
+| `target_element` | Corresponding field name in the downstream artifact | `account_status` |
 | `relationship` | Short label for the link | `reads field` |
 | `evidence` | Human-readable reason or source of the relationship | `Billing service mapping...` |
 
@@ -41,8 +43,9 @@ For example, a dependency from `api.accounts` to `service.billing` means that th
 - Every dependency must refer to artifact IDs that exist in `artifacts`.
 - Required text fields must be non-empty strings.
 - Dependencies are directional. To represent two-way use, add two records with evidence for each direction.
-- The initial implementation works at artifact level. It accepts a changed element label for the report but does not yet model field-level edges. That limitation is stated so the output is not mistaken for a complete schema-aware analysis.
+- Field mappings must be maintained in the catalog. The prototype does not inspect source code or schemas to discover them automatically.
+- A mapping may rename a field between systems. For example, `account_status` may map to `status_code` in the target.
 
 ## Extending the format
 
-For a future field-level model, add separately identified elements or include a list of fields on an artifact, then associate each dependency with the specific element used. Keep IDs stable and update validation before relying on the new structure.
+For a future schema-aware model, import field definitions from source artifacts and validate that mapped elements exist on both sides. Keep IDs stable and update validation before relying on imported data.

@@ -37,7 +37,7 @@ def build_parser() -> argparse.ArgumentParser:
     analyze.add_argument(
         "--element",
         required=True,
-        help="field or behavior being changed, for example account_status",
+        help="field being changed, for example account_status",
     )
     analyze.add_argument(
         "--json",
@@ -59,7 +59,7 @@ def main() -> int:
             for artifact in catalog.artifacts
             if artifact.id == arguments.source
         )
-        impacts = find_impacts(catalog, arguments.source)
+        impacts = find_impacts(catalog, arguments.source, arguments.element)
     except StopIteration:
         parser.error(f"Unknown source artifact ID '{arguments.source}'.")
     except (CatalogError, AnalysisError) as error:

@@ -1,4 +1,4 @@
-"""Tests for dependency traversal and its reviewable evidence paths."""
+"""Tests for field-level traversal and its evidence paths."""
 
 import unittest
 
@@ -16,47 +16,79 @@ def make_artifact(artifact_id: str) -> Artifact:
     )
 
 
+def make_dependency(
+    source_id: str,
+    target_id: str,
+    source_element: str,
+    target_element: str,
+    evidence: str,
+) -> Dependency:
+    """Create a field mapping from an upstream artifact to its consumer."""
+    return Dependency(
+        source_id=source_id,
+        target_id=target_id,
+        relationship="uses",
+        evidence=evidence,
+        source_element=source_element,
+        target_element=target_element,
+    )
+
+
 class FindImpactsTests(unittest.TestCase):
-    def test_finds_downstream_artifacts_with_paths_and_evidence(self):
+    def test_finds_only_matching_field_links_with_path_and_evidence(self):
         api = make_artifact("api")
         billing = make_artifact("billing")
         report = make_artifact("report")
         dashboard = make_artifact("dashboard")
-        unrelated = make_artifact("unrelated")
+        runbook = make_artifact("runbook")
+        notifications = make_artifact("notifications")
         catalog = Catalog(
-            artifacts=(api, billing, report, dashboard, unrelated),
+            artifacts=(api, billing, report, dashboard, runbook, notifications),
             dependencies=(
-                Dependency("api", "billing", "reads", "Billing reads the API."),
-                Dependency("billing", "report", "feeds", "The report uses billing."),
-                Dependency("report", "dashboard", "feeds", "The dashboard uses the report."),
+                make_dependency("api", "billing", "account_status", "account_status", "Billing reads status."),
+                make_dependency("billing", "report", "account_status", "account_status", "Report reads status."),
+                make_dependency("report", "dashboard", "account_status", "status_filter", "Dashboard filters on status."),
+                make_dependency("api", "runbook", "account_status", "account_status", "Runbook documents status."),
+                make_dependency("api", "notifications", "email", "email_address", "Notifications use email only."),
             ),
         )
 
-        impacts = find_impacts(catalog, "api")
+        impacts = find_impacts(catalog, "api", "account_status")
 
         self.assertEqual(
             [impact.artifact.id for impact in impacts],
-            ["billing", "report", "dashboard"],
+            ["billing", "runbook", "report", "dashboard"],
         )
+        dashboard_impact = impacts[-1]
         self.assertEqual(
-            [artifact.id for artifact in impacts[-1].path],
+            [artifact.id for artifact in dashboard_impact.path],
             ["api", "billing", "report", "dashboard"],
         )
         self.assertEqual(
-            impacts[-1].evidence,
+            dashboard_impact.element_path,
+            ("account_status", "account_status", "account_status", "status_filter"),
+        )
+        self.assertEqual(
+            dashboard_impact.evidence,
             (
-                "reads: Billing reads the API.",
-                "feeds: The report uses billing.",
-                "feeds: The dashboard uses the report.",
+                "uses (account_status → account_status): Billing reads status.",
+                "uses (account_status → account_status): Report reads status.",
+                "uses (account_status → status_filter): Dashboard filters on status.",
             ),
         )
-        self.assertNotIn("unrelated", [impact.artifact.id for impact in impacts])
+        self.assertNotIn("notifications", [impact.artifact.id for impact in impacts])
 
-    def test_returns_empty_tuple_when_source_has_no_consumers(self):
+    def test_returns_empty_tuple_when_source_field_has_no_consumers(self):
         source = make_artifact("source")
-        catalog = Catalog(artifacts=(source,), dependencies=())
+        target = make_artifact("target")
+        catalog = Catalog(
+            artifacts=(source, target),
+            dependencies=(
+                make_dependency("source", "target", "email", "email_address", "Uses email."),
+            ),
+        )
 
-        self.assertEqual(find_impacts(catalog, "source"), ())
+        self.assertEqual(find_impacts(catalog, "source", "account_status"), ())
 
     def test_handles_cycles_without_returning_source_or_duplicates(self):
         source = make_artifact("source")
@@ -65,13 +97,13 @@ class FindImpactsTests(unittest.TestCase):
         catalog = Catalog(
             artifacts=(source, first, second),
             dependencies=(
-                Dependency("source", "first", "uses", "Source links to first."),
-                Dependency("first", "second", "uses", "First links to second."),
-                Dependency("second", "source", "loops to", "Second links back to source."),
+                make_dependency("source", "first", "status", "status", "Source links to first."),
+                make_dependency("first", "second", "status", "status", "First links to second."),
+                make_dependency("second", "source", "status", "status", "Second loops to source."),
             ),
         )
 
-        impacts = find_impacts(catalog, "source")
+        impacts = find_impacts(catalog, "source", "status")
 
         self.assertEqual([impact.artifact.id for impact in impacts], ["first", "second"])
 
@@ -79,7 +111,7 @@ class FindImpactsTests(unittest.TestCase):
         catalog = Catalog(artifacts=(make_artifact("known"),), dependencies=())
 
         with self.assertRaisesRegex(AnalysisError, "Unknown source artifact ID 'missing'"):
-            find_impacts(catalog, "missing")
+            find_impacts(catalog, "missing", "status")
 
 
 if __name__ == "__main__":

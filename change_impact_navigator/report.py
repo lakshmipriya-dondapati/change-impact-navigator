@@ -25,8 +25,12 @@ def render_text(
         lines.append(f"Possible downstream impacts: {len(impacts)}")
         lines.append("")
         for number, impact in enumerate(impacts, start=1):
-            path = " -> ".join(artifact.name for artifact in impact.path)
+            path = " -> ".join(
+                f"{artifact.name}.{element}"
+                for artifact, element in zip(impact.path, impact.element_path)
+            )
             lines.append(f"{number}. {impact.artifact.name} [{impact.artifact.kind}]")
+            lines.append(f"   Affected element: {impact.element_path[-1]}")
             lines.append(f"   Path: {path}")
             lines.append("   Evidence:")
             for evidence in impact.evidence:
@@ -54,7 +58,10 @@ def render_json(
         "possible_impacts": [
             {
                 "artifact": _artifact_to_dict(impact.artifact),
-                "path": [_artifact_to_dict(item) for item in impact.path],
+                "path": [
+                    {"artifact": _artifact_to_dict(item), "element": element}
+                    for item, element in zip(impact.path, impact.element_path)
+                ],
                 "evidence": list(impact.evidence),
             }
             for impact in impacts

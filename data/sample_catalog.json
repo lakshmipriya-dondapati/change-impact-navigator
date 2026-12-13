@@ -41,26 +41,42 @@
     {
       "source_id": "api.accounts",
       "target_id": "service.billing",
+      "source_element": "account_status",
+      "target_element": "account_status",
       "relationship": "reads field",
       "evidence": "Billing service mapping: account_status is used to determine billing eligibility."
     },
     {
       "source_id": "service.billing",
       "target_id": "sql.monthly_revenue",
+      "source_element": "account_status",
+      "target_element": "account_status",
       "relationship": "provides data to",
       "evidence": "The monthly revenue query uses the billing service export."
     },
     {
       "source_id": "sql.monthly_revenue",
       "target_id": "dashboard.revenue",
+      "source_element": "account_status",
+      "target_element": "account_status",
       "relationship": "feeds dashboard",
       "evidence": "The Revenue dashboard is configured to display this SQL report."
     },
     {
       "source_id": "api.accounts",
       "target_id": "runbook.account_review",
+      "source_element": "account_status",
+      "target_element": "account_status",
       "relationship": "documented in",
       "evidence": "The account review runbook describes the account_status values."
+    },
+    {
+      "source_id": "api.accounts",
+      "target_id": "service.notifications",
+      "source_element": "email",
+      "target_element": "email_address",
+      "relationship": "reads field",
+      "evidence": "The Notification service uses email for message delivery, not account status."
     }
   ]
 }

@@ -85,6 +85,8 @@ def _read_dependency(value: Any, index: int) -> Dependency:
         target_id=_required_text(value, "target_id", label),
         relationship=_required_text(value, "relationship", label),
         evidence=_required_text(value, "evidence", label),
+        source_element=_required_text(value, "source_element", label),
+        target_element=_required_text(value, "target_element", label),
     )
 
 

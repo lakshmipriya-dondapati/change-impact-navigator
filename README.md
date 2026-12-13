@@ -2,14 +2,14 @@
 
 Change Impact Navigator is a small, beginner-friendly command-line prototype for exploring what may be affected by a proposed software change.
 
-Given a source artifact and a changed element, it follows documented dependency links and reports downstream artifacts with the path and evidence behind each result. It uses fictional sample data and does not change any systems.
+Given a source artifact and a changed element, it follows only dependency links that name that element and reports downstream artifacts with the field mapping, path, and evidence behind each result. It uses fictional sample data and does not change any systems.
 
 > This is a learning prototype. Its results are only as complete as the dependency links in its catalog. A person must review every impact report.
 
 ## What this first version demonstrates
 
 - Structured data: representing systems and their relationships in JSON.
-- A directed graph: representing which artifacts depend on other artifacts.
+- A field-level directed graph: representing which fields flow between artifacts.
 - Breadth-first search: finding reachable downstream artifacts and a shortest known path.
 - Explainability: keeping the relationship evidence alongside every path.
 - A command-line interface: accepting user input and printing a readable report.
@@ -64,7 +64,8 @@ The command defaults to `data/sample_catalog.json`. Use `--catalog PATH` to load
 The sample graph contains a path like:
 
 ```text
-Accounts API → Billing service → Revenue SQL report → Revenue dashboard
+Accounts API.account_status → Billing service.account_status
+  → Revenue SQL report.account_status → Revenue dashboard.account_status
 ```
 
 The report explains each link using the evidence stored in `data/sample_catalog.json`. It is a trace of recorded relationships, not a guarantee that every real dependency is known.
@@ -88,12 +89,12 @@ The test suite uses Python's built-in `unittest` library; no test package needs 
 python -m unittest discover -s tests -v
 ```
 
-The tests cover dependency paths and evidence, an isolated source, cycles, an unknown source, valid catalog loading, malformed JSON, duplicate IDs, and missing artifact references.
+The tests cover field-specific matching, mapped field names, dependency paths and evidence, an isolated source, cycles, an unknown source, valid catalog loading, malformed JSON, duplicate IDs, and invalid dependency records.
 
 ## Current scope and limitations
 
 - The catalog is edited by hand; automatic import is not implemented yet.
-- Links are artifact-level, so a field change currently explores links from the source artifact. Later versions can model individual fields and more precise relationships.
+- Field mappings are hand-authored examples; the program does not inspect real schemas or code to discover them automatically.
 - The traversal can only discover links present in the catalog.
 - A returned path means “possibly affected,” not “definitely broken.”
 - There is no web interface, database, AI, or production-system integration in this first increment.

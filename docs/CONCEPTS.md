@@ -17,26 +17,29 @@ Names can change or repeat, so the program uses stable IDs such as `api.accounts
 
 ## 3. Directed graphs
 
-A graph is a set of nodes and connections. Here, artifacts are nodes and dependency records are directed connections. An arrow from the Accounts API to the Billing service means the Billing service consumes information from the API and may need review if the API changes.
+A graph is a set of nodes and connections. Here, artifacts are nodes and dependency records are directed connections. Each connection names the source field and corresponding field in the consumer. An arrow from `Accounts API.account_status` to `Billing service.account_status` means Billing uses that field and may need review if it changes.
 
 ```text
-Accounts API → Billing service → Monthly revenue SQL report → Revenue dashboard
-      └──────→ Account review runbook
+Accounts API.account_status → Billing service.account_status
+  → Monthly revenue SQL report.account_status → Revenue dashboard.account_status
+      └──────────────────────────────────────→ Account review runbook.account_status
 ```
 
 Direction matters: we follow arrows from the changed source toward downstream consumers.
+Field mappings matter too: a change to `account_status` does not follow an edge that only maps `email`.
 
 ## 4. Breadth-first search (BFS)
 
-Breadth-first search explores a graph in expanding layers. It first checks direct consumers, then their consumers, and so on. The implementation in `impact.py` uses a queue:
+Breadth-first search explores a graph in expanding layers. It first checks direct consumers, then their consumers, and so on. In this project, each queue item includes an artifact ID and the current element name:
 
-1. Put the changed source in the queue.
-2. Remove the next artifact from the front.
-3. Add each not-yet-seen consumer to the back.
-4. Keep the path and evidence used to reach that consumer.
-5. Continue until no more artifacts remain.
+1. Put the changed source and element in the queue.
+2. Remove the next artifact and element from the front.
+3. Follow only dependencies whose `source_element` matches that element.
+4. Add each not-yet-seen consumer and its `target_element` to the back.
+5. Keep the artifact path, field path, and evidence.
+6. Continue until no matching links remain.
 
-The `visited` set prevents cycles from causing an endless loop or duplicate results. With a queue, BFS finds the shortest path in number of links for each artifact.
+The `visited` set tracks `(artifact_id, element)` pairs. It prevents cycles from causing an endless loop while allowing different fields on one artifact to be explored independently. BFS finds the shortest path in number of links for each artifact-field pair.
 
 ## 5. Provenance and explainability
 
